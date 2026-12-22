@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<title>رفيق يومي: كتيّب أذكار</title>
+<meta name="claude:search" content="كتيّب أذكار يومية على شكل تطبيق للمراهقين. يقلّب القارئ صفحة لكل موقف من يومه، ويقرأ الذكر ومعناه ومصدره، ويعلّم ما قرأه اليوم.">
+<link href="https://fonts.googleapis.com/css2?family=Amiri&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#dfe9e6;--page:#fbfdfc;--ink:#12343b;--soft:#4d6b70;--accent:#0f766e;--on:#fff;--mark:#e3a62f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1f24;--page:#153038;--ink:#eef6f4;--soft:#a9c3c2;--accent:#5fd0bf;--on:#08211e;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0c1f24;--page:#153038;--ink:#eef6f4;--soft:#a9c3c2;--accent:#5fd0bf;--on:#08211e;color-scheme:dark}
+*{box-sizing:inherit}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Tajawal,sans-serif;display:flex;flex-direction:column;max-width:480px;margin:auto;padding:12px;gap:10px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:1.2rem;margin:0}
+#dots{display:flex;gap:6px}
+#dots button{flex:1;height:10px;border:0;border-radius:5px;background:var(--page);padding:0;cursor:pointer}
+#dots button.done{background:var(--mark)}
+#dots button.cur{outline:2px solid var(--ink)}
+main{flex:1;min-height:0;overflow:auto;background:var(--page);border-radius:6px 22px 22px 6px;border-right:10px solid var(--accent);padding:24px 20px;text-align:center;touch-action:pan-y}
+h2{margin:0;font-size:1.5rem}
+.when{color:var(--soft);margin:4px 0 20px}
+.dhikr{font-family:Amiri,serif;font-size:1.9rem;line-height:2.1;margin:0 0 20px}
+.mean{line-height:1.8;margin:0 0 14px}
+.src{color:var(--soft);font-size:.9rem}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--mark)}
+nav{display:flex;gap:8px}
+nav button{border:2px solid var(--accent);background:none;color:var(--ink);border-radius:12px;padding:12px 16px}
+nav button:disabled{opacity:.35}
+#read{flex:1;background:var(--accent);color:var(--on);font-weight:700}
+</style>
+</head>
+<body>
+<header><h1>رفيق يومي</h1><span id="count" aria-live="polite"></span></header>
+<div id="dots"></div>
+<main id="page"></main>
+<nav><button id="prev">السابق</button><button id="read"></button><button id="next">التالي</button></nav>
+<script>
+const P=[
+["عند الاستيقاظ","أول ما تفتح عينيك","الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ","نشكر الله على يوم جديد بعد النوم.","رواه البخاري"],
+["عند الخروج","وأنت ذاهب إلى الدراسة","بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ","أعتمد على الله، فالقوة منه.","رواه أبو داود والترمذي"],
+["قبل المراجعة","دعاء من القرآن، ومعه تجتهد","رَبِّ زِدْنِي عِلْمًا","أطلب من الله أن يزيدني فهمًا وعلمًا.","سورة طه، الآية 114"],
+["عند الهمّ والقلق","حين يثقل عليك شيء","اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ، وَغَلَبَةِ الرِّجَالِ","ألجأ إلى الله من القلق والحزن والضعف. وتحدّث أيضًا مع شخص تثق به.","رواه البخاري"],
+["عند الغضب","قبل أن ترد أو ترسل الرسالة","أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ","أحتمي بالله من وسوسة الشيطان. توقّف لحظة ثم قرّر.","متفق عليه"],
+["قبل النوم","ضع الهاتف بعيدًا","بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا","أنام وأستيقظ ذاكرًا اسم الله.","رواه البخاري"]];
+const day=new Date().toLocaleDateString('en-CA'),$=id=>document.getElementById(id);
+let done=[],i=0;
+try{const s=JSON.parse(localStorage.getItem('adhkar'));if(s&&s.day===day)done=s.done}catch(e){}
+function draw(){
+const [t,w,d,m,s]=P[i];
+$('page').innerHTML=`<h2>${t}</h2><p class="when">${w}</p><p class="dhikr">${d}</p><p class="mean">${m}</p><p class="src">${s}</p>`;
+$('page').scrollTop=0;
+$('dots').innerHTML='';
+P.forEach((p,n)=>{const b=document.createElement('button');b.className=(done.includes(n)?'done ':'')+(n===i?'cur':'');b.setAttribute('aria-label',p[0]);b.onclick=()=>go(n);$('dots').append(b)});
+$('count').textContent=`اليوم: ${done.length} من ${P.length}`;
+$('read').textContent=done.includes(i)?'✓ قرأتُه':'علّم أنني قرأتُه';
+$('prev').disabled=i===0;$('next').disabled=i===P.length-1;
+}
+function go(n){i=Math.max(0,Math.min(P.length-1,n));draw()}
+$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);
+$('read').onclick=()=>{done=done.includes(i)?done.filter(n=>n!==i):[...done,i];try{localStorage.setItem('adhkar',JSON.stringify({day,done}))}catch(e){}draw()};
+let x=0;$('page').ontouchstart=e=>x=e.touches[0].clientX;
+$('page').ontouchend=e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>60)go(i+(dx>0?1:-1))};
+draw();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
